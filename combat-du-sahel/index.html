@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Combat du Sahel — Maligames</title>
+<meta name="description" content="Jeu de combat 2,5D en Three.js : Soundiata, Askia Mohammed, Samory et les légendes du Mali s'affrontent dans les arènes de Kirina, Gao, Tombouctou… Par Maligames.">
+<meta name="theme-color" content="#0b0d18">
+<meta property="og:title" content="Combat du Sahel — Maligames">
+<meta property="og:description" content="Les grands guerriers du Mali et les Askias s'affrontent en 2,5D. Choisis ton combattant !">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%230b0d18'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='%23f5c542' font-family='sans-serif' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <!-- Écran de démarrage studio -->
+  <section id="screen-splash" class="screen active">
+    <img id="splash-logo" alt="Maligames">
+    <p class="splash-hint">Touche pour commencer</p>
+  </section>
+
+  <!-- Menu principal -->
+  <section id="screen-menu" class="screen">
+    <div class="menu-bg"></div>
+    <div class="menu-content">
+      <h1 class="game-title">COMBAT<br>DU SAHEL</h1>
+      <p class="game-sub">Les légendes du Mali s'affrontent</p>
+      <nav class="menu-nav">
+        <button class="btn btn-primary" data-go="select">▶&nbsp; JOUER</button>
+        <button class="btn" data-go="characters">PERSONNAGES</button>
+        <button class="btn" data-go="arenas">ARÈNES</button>
+        <button class="btn" data-go="settings">PARAMÈTRES</button>
+      </nav>
+      <p class="menu-foot">MALIGAMES</p>
+    </div>
+  </section>
+
+  <!-- Sélection du combattant -->
+  <section id="screen-select" class="screen">
+    <header class="screen-head">
+      <button class="btn-back" data-go="menu" aria-label="Retour">←</button>
+      <h2>CHOISIS TON COMBATTANT</h2>
+    </header>
+    <div id="select-grid" class="char-grid"></div>
+    <div id="select-detail" class="select-detail"></div>
+    <button id="btn-fight" class="btn btn-primary btn-wide" disabled>COMBATTRE</button>
+  </section>
+
+  <!-- Galerie personnages -->
+  <section id="screen-characters" class="screen">
+    <header class="screen-head">
+      <button class="btn-back" data-go="menu" aria-label="Retour">←</button>
+      <h2>LES LÉGENDES</h2>
+    </header>
+    <div id="gallery-grid" class="char-grid"></div>
+    <div id="gallery-detail" class="select-detail"></div>
+  </section>
+
+  <!-- Arènes -->
+  <section id="screen-arenas" class="screen">
+    <header class="screen-head">
+      <button class="btn-back" data-go="menu" aria-label="Retour">←</button>
+      <h2>ARÈNES</h2>
+    </header>
+    <div id="arena-grid" class="arena-grid"></div>
+    <p class="hint">Touche une arène pour la choisir pour le prochain combat.</p>
+  </section>
+
+  <!-- Paramètres -->
+  <section id="screen-settings" class="screen">
+    <header class="screen-head">
+      <button class="btn-back" data-go="menu" aria-label="Retour">←</button>
+      <h2>PARAMÈTRES</h2>
+    </header>
+    <div class="settings-list">
+      <label class="setting"><span>Son</span><input type="checkbox" id="set-sound" checked></label>
+      <label class="setting"><span>Musique (tambours)</span><input type="checkbox" id="set-music" checked></label>
+      <label class="setting"><span>Vibrations</span><input type="checkbox" id="set-vibrate" checked></label>
+      <div class="setting"><span>Difficulté de l'adversaire</span>
+        <div class="seg" id="set-difficulty">
+          <button data-v="facile">Facile</button><button data-v="normal" class="on">Normal</button><button data-v="difficile">Difficile</button>
+        </div>
+      </div>
+      <div class="setting"><span>Durée d'une manche</span>
+        <div class="seg" id="set-time">
+          <button data-v="45">45 s</button><button data-v="60" class="on">60 s</button><button data-v="99">99 s</button>
+        </div>
+      </div>
+      <p class="hint">Clavier : ← → bouger · ↑ sauter · ↓ garde · A poing · S pied · D spécial · Échap pause.<br>
+      Manette compatible. Sur téléphone, boutons tactiles.</p>
+    </div>
+  </section>
+
+  <!-- Écran VS -->
+  <section id="screen-vs" class="screen">
+    <div class="vs-side vs-left"><img id="vs-img-p1" alt=""><div class="vs-name"><strong id="vs-name-p1"></strong><span id="vs-empire-p1"></span></div><span class="vs-tag">J1</span></div>
+    <div class="vs-badge">VS</div>
+    <div class="vs-side vs-right"><img id="vs-img-p2" alt=""><div class="vs-name"><strong id="vs-name-p2"></strong><span id="vs-empire-p2"></span></div><span class="vs-tag">CPU</span></div>
+    <p id="vs-arena" class="vs-arena"></p>
+  </section>
+
+  <!-- Combat -->
+  <section id="screen-fight" class="screen">
+    <canvas id="gl"></canvas>
+    <div id="hud">
+      <div class="hud-side hud-left">
+        <img id="hud-portrait-p1" class="hud-portrait" alt="">
+        <div class="hud-main">
+          <div class="hp-bar"><div class="hp-ghost" id="hp-ghost-p1"></div><div class="hp-fill" id="hp-p1"></div></div>
+          <div class="hud-name" id="hud-name-p1"></div>
+          <div class="round-pips" id="pips-p1"><i></i><i></i></div>
+        </div>
+      </div>
+      <div id="hud-timer">60</div>
+      <div class="hud-side hud-right">
+        <div class="hud-main">
+          <div class="hp-bar flip"><div class="hp-ghost" id="hp-ghost-p2"></div><div class="hp-fill" id="hp-p2"></div></div>
+          <div class="hud-name" id="hud-name-p2"></div>
+          <div class="round-pips" id="pips-p2"><i></i><i></i></div>
+        </div>
+        <img id="hud-portrait-p2" class="hud-portrait" alt="">
+      </div>
+      <div class="energy energy-left"><span id="energy-label-p1"></span><div class="energy-bar"><div id="energy-p1"></div></div></div>
+      <div class="energy energy-right"><div class="energy-bar flip"><div id="energy-p2"></div></div></div>
+      <button id="btn-pause" aria-label="Pause">❚❚</button>
+    </div>
+    <div id="announce"></div>
+    <div id="special-banner"><img id="special-img" alt=""><div><strong id="special-name"></strong><span id="special-move"></span></div></div>
+    <div id="touch-controls">
+      <div class="tc-left">
+        <button class="tc" data-key="left" aria-label="Gauche">◀</button>
+        <button class="tc" data-key="right" aria-label="Droite">▶</button>
+        <button class="tc tc-up" data-key="jump" aria-label="Sauter">▲</button>
+        <button class="tc" data-key="block" aria-label="Garde">🛡</button>
+      </div>
+      <div class="tc-right">
+        <button class="tc tc-atk" data-key="punch">POING</button>
+        <button class="tc tc-atk" data-key="kick">PIED</button>
+        <button class="tc tc-special" data-key="special">SPÉCIAL</button>
+      </div>
+    </div>
+    <div id="pause-overlay" class="overlay hidden">
+      <h2>PAUSE</h2>
+      <button class="btn btn-primary" id="btn-resume">REPRENDRE</button>
+      <button class="btn" id="btn-quit">QUITTER LE COMBAT</button>
+    </div>
+    <div id="end-overlay" class="overlay hidden">
+      <img id="end-img" alt="">
+      <h2 id="end-title"></h2>
+      <p id="end-sub"></p>
+      <button class="btn btn-primary" id="btn-rematch">REVANCHE</button>
+      <button class="btn" id="btn-change">CHANGER DE COMBATTANT</button>
+      <button class="btn" id="btn-home">MENU</button>
+    </div>
+  </section>
+
+  <div id="loader" class="hidden"><div class="loader-ring"></div><p>Chargement…</p></div>
+  <div id="rotate-hint" class="hidden">🔄 Tourne ton téléphone en mode paysage pour combattre</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
